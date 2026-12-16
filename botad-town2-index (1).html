@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#123b68">
+<title>PGVCL Botad Town-2 Duty Programme</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:12px;font-family:Arial,sans-serif;background:#edf2f8;color:#172b45}
+.header{background:linear-gradient(135deg,#102f55,#1766a5);color:#fff;padding:22px 14px;text-align:center;border-radius:14px}
+.header h2{margin:0;font-size:21px}.header p{margin:8px 0 0;font-size:13px}
+.card,.section{background:#fff;padding:15px;margin:13px 0;border-radius:12px;box-shadow:0 2px 8px #00000012}
+h3{font-size:17px;color:#14558a;margin:0 0 12px}
+label{display:block;font-weight:bold;margin:10px 0 5px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;background:#fff}
+.section{border-left:4px solid #1766a5}
+.person{display:flex;gap:7px;margin:8px 0;align-items:center}
+.person select{flex:1;min-width:0}
+button{border:0;padding:12px 14px;border-radius:8px;font-size:14px;font-weight:bold;cursor:pointer}
+.add{background:#e3f4e9;color:#16723b;margin-top:8px}
+.remove{background:#fee2e2;color:#b91c1c;flex-shrink:0}
+.primary{background:#14558a;color:#fff;width:100%;margin:5px 0}
+.whatsapp{background:#168b4b;color:#fff;width:100%;margin:5px 0}
+.secondary{background:#e5edf6;color:#173b60;width:100%;margin:5px 0}
+.small{font-size:12px;color:#64748b;line-height:1.5}
+#output{height:330px;line-height:1.6;resize:vertical}
+#status{font-weight:bold;color:#16723b;white-space:pre-wrap}
+.footer{text-align:center;color:#64748b;font-size:12px;padding:15px}
+@media print{body{background:#fff;padding:0}.header{background:#fff;color:#000;border:1px solid #333}.card,.section{box-shadow:none;border:1px solid #ddd;break-inside:avoid}button,#staffAdmin,.footer{display:none!important}#output{height:auto;border:0}}
+</style>
+</head>
+<body>
+<div class="header">
+  <h2>PGVCL BOTAD TOWN-2</h2>
+  <p>DAILY STAFF DUTY PROGRAMME</p>
+</div>
+
+<div class="card">
+  <h3>📅 Programme Details</h3>
+  <label for="date">તારીખ</label>
+  <input type="date" id="date" value="2026-12-17">
+  <label for="day">વાર</label>
+  <input id="day" readonly>
+</div>
+
+<div id="sections"></div>
+
+<div class="card" id="staffAdmin">
+  <h3>👥 Staff Management</h3>
+  <label for="newStaff">નવા સ્ટાફનું નામ ઉમેરો</label>
+  <input id="newStaff" placeholder="સ્ટાફનું પૂરું નામ લખો">
+  <button class="add" onclick="addStaff()">+ Add New Staff</button>
+  <p class="small">નવું નામ આ બ્રાઉઝરમાં સાચવાશે અને બધા વિભાગના Dropdown માં દેખાશે. આ ફાઇલ બીજા ફોનમાં ખોલશો તો નામ આપમેળે સિંક નહીં થાય.</p>
+</div>
+
+<div class="card">
+  <h3>📄 Programme Text</h3>
+  <button class="primary" onclick="generateText()">GENERATE FULL PROGRAMME</button>
+  <textarea id="output" placeholder="અહીં આખો પ્રોગ્રામ દેખાશે..."></textarea>
+  <button class="secondary" onclick="copyText()">📋 COPY FULL TEXT</button>
+  <button class="whatsapp" onclick="shareWhatsApp()">🟢 SHARE ON WHATSAPP</button>
+  <button class="secondary" onclick="window.print()">🖨️ PRINT / SAVE PDF</button>
+  <p id="status"></p>
+  <p class="small">WhatsApp Share દબાવ્યા પછી WhatsApp માં તમારો ગ્રુપ પસંદ કરો અને Send દબાવો. એપ તમારી જગ્યાએ આપમેળે મેસેજ મોકલતી નથી.</p>
+</div>
+<div class="footer">PGVCL BOTAD TOWN-2 | DAILY DUTY MANAGEMENT</div>
+
+<script>
+const defaultStaff = [
+"એન એલ પરમાર","આર ડી તલસાણીયા","વી સી પારગી","એચ એસ પરમાર",
+"આર એફ ભરાડા","એસ જે વાઘેલા","જે એલ હોથા","એચ કે કાગડિયા",
+"આર જી સાકરીયા","એચ જી ચૌહાણ","વી આર ઈન્દ્રાણી","આર આર મકવાણા",
+"પી એલ રાઠોડ","એચ એસ મેર","જે એન ગોહિલ","એચ બી ગોહેલ",
+"પી જી ઝાલા","એન એચ ચૌહાણ","કે બી ગોહીલ","એન સી મકવાણા",
+"એચ એમ કણજારીયા","ડી આર શુકલ","એસ જે ખોખરીયા","ભારત ગ્રીડની ટીમ સાથે"
+];
+let staff = loadStaff();
+function loadStaff(){
+  try { const saved=JSON.parse(localStorage.getItem("botadStaff")||"null"); return Array.isArray(saved)&&saved.length?saved:defaultStaff.slice(); }
+  catch(e){ return defaultStaff.slice(); }
+}
+const categories = [
+"ફર્સ્ટ શિફ્ટ સિટી","સેકન્ડ શિફ્ટ સિટી","જનરલ શિફ્ટ","MVCC",
+"નાઇટ શિફ્ટ","ડીસ કનેક્શન","નવા કનેક્શન / સોલર કનેક્શન",
+"મિસિલિનિયસ વર્ક","I/C","સ્માર્ટ મીટર","ફોલ્ટ સેન્ટર",
+"AG/RL સર્વે / જીઓ સર્વે","લેબ / સ્ટોર વર્ક","ટ્રેનિંગ ભાવનગર",
+"ઓફ પર હોય એવો સ્ટાફ","રજા હોય એવો સ્ટાફ"
+];
+const defaults = {
+"ફર્સ્ટ શિફ્ટ સિટી":["એન એલ પરમાર","આર ડી તલસાણીયા"],
+"સેકન્ડ શિફ્ટ સિટી":["વી સી પારગી","એચ એસ પરમાર"],
+"જનરલ શિફ્ટ":["આર એફ ભરાડા","એસ જે વાઘેલા","જે એલ હોથા","એચ કે કાગડિયા"],
+"નાઇટ શિફ્ટ":["આર જી સાકરીયા","એચ જી ચૌહાણ"],
+"ડીસ કનેક્શન":["વી આર ઈન્દ્રાણી","આર આર મકવાણા","પી એલ રાઠોડ","એચ એસ મેર","જે એન ગોહિલ"],
+"નવા કનેક્શન / સોલર કનેક્શન":["ભારત ગ્રીડની ટીમ સાથે"],
+"મિસિલિનિયસ વર્ક":["એચ બી ગોહેલ","પી જી ઝાલા"],
+"I/C":["એન એચ ચૌહાણ"],
+"સ્માર્ટ મીટર":["કે બી ગોહીલ","એન સી મકવાણા"],
+"AG/RL સર્વે / જીઓ સર્વે":["એચ એમ કણજારીયા"],
+"લેબ / સ્ટોર વર્ક":["ડી આર શુકલ"],
+"ઓફ પર હોય એવો સ્ટાફ":["એસ જે ખોખરીયા"]
+};
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function updateDay(){
+ const val=document.getElementById("date").value;if(!val)return;
+ const d=new Date(val+"T12:00:00");
+ const days=["રવિવાર","સોમવાર","મંગળવાર","બુધવાર","ગુરૂવાર","શુક્રવાર","શનિવાર"];
+ document.getElementById("day").value=days[d.getDay()];
+}
+function makeRow(container,selected=""){
+ const row=document.createElement("div");row.className="person";
+ const sel=document.createElement("select");sel.className="staffSelect";
+ sel.innerHTML='<option value="">-- સ્ટાફ પસંદ કરો --</option>'+staff.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join("");
+ sel.value=selected;
+ const del=document.createElement("button");del.className="remove";del.type="button";del.textContent="✕";del.setAttribute("aria-label","Remove staff");del.onclick=()=>row.remove();
+ row.append(sel,del);container.appendChild(row);
+}
+function renderSections(){
+ const root=document.getElementById("sections");root.innerHTML="";
+ categories.forEach(cat=>{
+  const box=document.createElement("div");box.className="section";box.dataset.category=cat;
+  const h=document.createElement("h3");h.textContent="➡️ "+cat;box.appendChild(h);
+  const people=document.createElement("div");people.className="people";box.appendChild(people);
+  (defaults[cat]||[""]).forEach(n=>makeRow(people,n));
+  const add=document.createElement("button");add.className="add";add.type="button";add.textContent="+ Add Staff";add.onclick=()=>makeRow(people);
+  box.appendChild(add);root.appendChild(box);
+ });
+}
+function addStaff(){
+ const input=document.getElementById("newStaff"),name=input.value.trim();
+ if(!name)return alert("સ્ટાફનું નામ લખો.");
+ if(staff.includes(name))return alert("આ નામ પહેલેથી ઉમેરેલું છે.");
+ staff.push(name);localStorage.setItem("botadStaff",JSON.stringify(staff));
+ document.querySelectorAll(".staffSelect").forEach(sel=>{const o=document.createElement("option");o.value=name;o.textContent=name;sel.appendChild(o);});
+ input.value="";document.getElementById("status").textContent="નવો સ્ટાફ ઉમેરાયો.";
+}
+function generateText(){
+ const date=document.getElementById("date").value;if(!date)return alert("તારીખ પસંદ કરો.");
+ updateDay();
+ const [y,m,d]=date.split("-");
+ let out="PGVCL BOTAD TOWN-2\nDAILY STAFF DUTY PROGRAMME\n";
+ out+="તારીખ: "+d+"-"+m+"-"+y+"\nવાર: "+document.getElementById("day").value+"\n\n";
+ categories.forEach(cat=>{
+  out+="➡️ "+cat+"\n";
+  const box=[...document.querySelectorAll(".section")].find(x=>x.dataset.category===cat);
+  const names=[...box.querySelectorAll("select")].map(s=>s.value).filter(Boolean);
+  if(names.length) names.forEach((n,i)=>out+=(i+1)+") "+n+"\n");
+  else out+="-\n";
+  out+="\n";
+ });
+ document.getElementById("output").value=out;
+ document.getElementById("status").textContent="પ્રોગ્રામ તૈયાર થયો.";
+ return out;
+}
+async function copyText(){
+ const out=document.getElementById("output");if(!out.value)generateText();if(!out.value)return;
+ try{await navigator.clipboard.writeText(out.value);document.getElementById("status").textContent="Text Copy થયો.";}
+ catch(e){out.focus();out.select();const ok=document.execCommand("copy");document.getElementById("status").textContent=ok?"Text Copy થયો.":"Text પસંદ થયો છે; Copy કરો.";}
+}
+async function shareWhatsApp(){
+ const out=document.getElementById("output");if(!out.value)generateText();if(!out.value)return;
+ const text=out.value;
+ if(navigator.share){
+  try{await navigator.share({title:"Botad Town-2 Duty Programme",text});}
+  catch(e){if(e.name!=="AbortError")openWhatsApp(text);}
+ }else{openWhatsApp(text);}
+}
+function openWhatsApp(text){window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank");}
+document.getElementById("date").addEventListener("change",updateDay);
+updateDay();renderSections();
+</script>
+</body>
+</html>
